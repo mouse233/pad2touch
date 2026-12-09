@@ -49,10 +49,10 @@ impl Device {
         for v in caps
             .iter()
             .take(count as usize)
-            .filter(|v| !v.IsAlias && v.UsagePage == 0x0D)
+            .filter(|v| v.IsAlias == 0 && v.UsagePage == 0x0D)
         {
             let (lo, hi) = unsafe {
-                if v.IsRange {
+                if v.IsRange != 0 {
                     (v.Anonymous.Range.UsageMin, v.Anonymous.Range.UsageMax)
                 } else {
                     (v.Anonymous.NotRange.Usage, v.Anonymous.NotRange.Usage)
@@ -64,10 +64,10 @@ impl Device {
         }
         let mut axes = std::collections::BTreeMap::<(u8, u16), (Option<Axis>, Option<Axis>)>::new();
         for v in caps.iter().take(count as usize).filter(|v| {
-            !v.IsAlias && v.UsagePage == 1 && links.contains(&(v.ReportID, v.LinkCollection))
+            v.IsAlias == 0 && v.UsagePage == 1 && links.contains(&(v.ReportID, v.LinkCollection))
         }) {
             let (lo, hi) = unsafe {
-                if v.IsRange {
+                if v.IsRange != 0 {
                     (v.Anonymous.Range.UsageMin, v.Anonymous.Range.UsageMax)
                 } else {
                     (v.Anonymous.NotRange.Usage, v.Anonymous.NotRange.Usage)
@@ -76,7 +76,7 @@ impl Device {
             if !(lo..=hi).contains(&0x30) && !(lo..=hi).contains(&0x31) {
                 continue;
             }
-            if !v.IsAbsolute {
+            if v.IsAbsolute == 0 {
                 return Err("contact coordinates are not absolute".into());
             }
             let axis = Axis {
@@ -153,17 +153,17 @@ impl Device {
             }
             let mut fields = Vec::new();
             for v in values.iter().take(vn as usize) {
-                if v.IsAlias {
+                if v.IsAlias != 0 {
                     continue;
                 }
-                let (umin, umax, dmin, dmax) = if v.IsRange {
+                let (umin, umax, dmin, dmax) = if v.IsRange != 0 {
                     let r = v.Anonymous.Range;
                     (r.UsageMin, r.UsageMax, r.DataIndexMin, r.DataIndexMax)
                 } else {
                     let r = v.Anonymous.NotRange;
                     (r.Usage, r.Usage, r.DataIndex, r.DataIndex)
                 };
-                if !v.IsRange && v.ReportCount != 1 {
+                if v.IsRange == 0 && v.ReportCount != 1 {
                     return Err(format!(
                         "unsupported HID value array report={} usage={:X}:{:X} count={}",
                         v.ReportID, v.UsagePage, umin, v.ReportCount
@@ -195,10 +195,10 @@ impl Device {
                 )?;
             }
             for b in buttons.iter().take(bn as usize) {
-                if b.IsAlias {
+                if b.IsAlias != 0 {
                     continue;
                 }
-                let (umin, umax, dmin, dmax) = if b.IsRange {
+                let (umin, umax, dmin, dmax) = if b.IsRange != 0 {
                     let r = b.Anonymous.Range;
                     (r.UsageMin, r.UsageMax, r.DataIndexMin, r.DataIndexMax)
                 } else {
